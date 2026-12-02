@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { DualDeploymentVisualizer } from "./DualDeploymentVisualizer";
 import { ThrustCurveVisualizer } from "./ThrustCurveVisualizer";
 
 const WINDS = [0, 5, 10, 15, 20];
@@ -349,6 +350,7 @@ export function Stats() {
           format={(value) => String(Math.round(value))}
         />
         <ThrustCurveVisualizer className="plot-wide" />
+        <DualDeploymentVisualizer className="plot-wide" />
       </div>
     </section>
   );
