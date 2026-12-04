@@ -62,3 +62,50 @@ class TestFlightDriftAnalyzer:
         )
         assert drift.total_drift_m > 300.0
         assert drift.is_within_field_perimeter is False
+
+    def test_nonpositive_apogee_and_ground_altitude_clamping(self):
+        profile = WindShearProfile(surface_wind_mps=6.0, reference_height_m=10.0)
+        # Altitudes below 1.0 m clamp to 1.0 m rather than returning 0 or complex numbers
+        assert profile.wind_speed_at_altitude(0.0) == pytest.approx(profile.wind_speed_at_altitude(1.0))
+        assert profile.wind_speed_at_altitude(-12.0) == pytest.approx(profile.wind_speed_at_altitude(1.0))
+
+        zero_apogee = compute_lateral_descent_drift(
+            apogee_altitude_m=0.0,
+            main_deploy_altitude_m=100.0,
+            drogue_descent_rate_mps=15.0,
+            main_descent_rate_mps=4.5,
+            wind_profile=profile,
+            wind_bearing_deg=45.0,
+        )
+        assert zero_apogee.total_drift_m == 0.0
+        assert zero_apogee.drogue_phase_drift_m == 0.0
+        assert zero_apogee.main_phase_drift_m == 0.0
+        assert zero_apogee.is_within_field_perimeter is True
+
+    def test_bearing_wrap_and_zero_drogue_phase_boundaries(self):
+        profile = WindShearProfile(surface_wind_mps=5.0)
+        # Main deploy altitude >= apogee skips drogue phase cleanly; bearing wraps modulo 360
+        drift = compute_lateral_descent_drift(
+            apogee_altitude_m=120.0,
+            main_deploy_altitude_m=150.0,
+            drogue_descent_rate_mps=0.0,
+            main_descent_rate_mps=5.0,
+            wind_profile=profile,
+            wind_bearing_deg=405.0,
+        )
+        assert drift.drogue_phase_drift_m == 0.0
+        assert drift.main_phase_drift_m > 0.0
+        assert drift.total_drift_m == drift.main_phase_drift_m
+        assert drift.estimated_bearing_deg == pytest.approx(45.0)
+
+        neg_bearing = compute_lateral_descent_drift(
+            apogee_altitude_m=200.0,
+            main_deploy_altitude_m=100.0,
+            drogue_descent_rate_mps=15.0,
+            main_descent_rate_mps=0.0,
+            wind_profile=profile,
+            wind_bearing_deg=-45.0,
+        )
+        assert neg_bearing.main_phase_drift_m == 0.0
+        assert neg_bearing.drogue_phase_drift_m > 0.0
+        assert neg_bearing.estimated_bearing_deg == pytest.approx(315.0)
