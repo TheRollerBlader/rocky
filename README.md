@@ -173,6 +173,32 @@ The 3D model is generated from the STEP file with `npm run convert-rocket`. The 
 
 ---
 
+## Recovery Simulation, Thrust Curves & CI Verification
+
+Alongside the OpenRocket baseline, the web telemetry engine (`src/lib/` + `src/components/`) and Python physics suite (`simulations/`) provide interactive recovery modeling and hardware log reconciliation:
+
+```mermaid
+flowchart LR
+    ENG["simulations/rk4_physics.py + thrustcurve_api_client.py<br/>(ISA 1976, .eng/.rse Parsers, RK4 Boost/Coast)"] --> TELEM["src/lib/altimeterSerialIngest.ts<br/>(Web Serial Altimeter Stream)"]
+    REC["src/lib/recoveryConfigSchema.ts + dualDeploymentSimulator.ts<br/>(RK4 Dual-Deployment Descent + Wind Drift)"] --> BRIDGE["src/lib/flightTelemetryBridge.ts<br/>(Flight vs. Simulation Comparison + CSV)"]
+    TELEM --> BRIDGE
+    REC --> UI1["src/components/DualDeploymentVisualizer.tsx"]
+    ENG --> UI2["src/components/ThrustCurveVisualizer.tsx"]
+```
+
+### Verification & CI Checks
+
+```bash
+# Run Python physics, ISA 1976, ThrustCurve, and drift unit tests
+pytest simulations/ -v
+
+# Lint and typecheck the Next.js telemetry site
+npm run lint
+npx tsc --noEmit
+```
+
+---
+
 ## Team
 
 - **Krish Bharadiya** — Designer

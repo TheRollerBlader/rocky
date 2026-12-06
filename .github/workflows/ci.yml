@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   test-simulations:
@@ -24,7 +25,12 @@ jobs:
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest pydantic numpy
+          pip install pytest pydantic numpy ruff
+
+      - name: Check Python syntax and undefined names
+        run: |
+          ruff check --select=E9,F63,F7,F82 simulations/
+          python -m py_compile simulations/*.py
 
       - name: Run Pytest simulations
         run: |
