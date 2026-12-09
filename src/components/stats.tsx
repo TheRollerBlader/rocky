@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { DualDeploymentVisualizer } from "./DualDeploymentVisualizer";
 import { ThrustCurveVisualizer } from "./ThrustCurveVisualizer";
+import { TrajectoryReplayVisualizer } from "./TrajectoryReplayVisualizer";
 
 const WINDS = [0, 5, 10, 15, 20];
 
@@ -351,6 +352,7 @@ export function Stats() {
         />
         <ThrustCurveVisualizer className="plot-wide" />
         <DualDeploymentVisualizer className="plot-wide" />
+        <TrajectoryReplayVisualizer className="plot-wide" />
       </div>
     </section>
   );
