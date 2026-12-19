@@ -5,8 +5,6 @@ Implements Saturday: Type Safety, Linting & Polish for Month 5 Aerospace Simulat
 """
 
 from dataclasses import dataclass
-from typing import List, Tuple, Optional
-import math
 
 
 @dataclass

@@ -1,7 +1,6 @@
 import pytest
 from telemetry_decoder import (
     TelemetryStreamDecoder,
-    TelemetryPacket,
     FlightPhase,
     calculate_pressure_altitude_m,
     compute_xor_checksum,

@@ -95,7 +95,7 @@ class ThrustCurveAPIClient:
         """Parses raw RASP .eng file format into motor metadata and time-thrust coordinate pairs."""
         lines = [line.strip() for line in eng_text.splitlines() if line.strip()]
         header_line = None
-        data_points = []
+        data_points: List[Tuple[float, float]] = []
 
         for line in lines:
             if line.startswith(";"):

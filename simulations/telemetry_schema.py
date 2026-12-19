@@ -4,9 +4,8 @@ Implements Week 1 Milestone: Saturday - Type Safety, Linting & Polish.
 """
 
 from enum import Enum
-from typing import Dict, Any, List, Optional
+from typing import List
 import math
-import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 

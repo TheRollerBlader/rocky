@@ -46,7 +46,7 @@ def simulation_names(path: Path) -> list[str]:
 
 def fly_one(index: int) -> dict[str, str]:
     try:
-        import orlab
+        import orlab  # type: ignore[import-not-found]
     except ImportError as error:
         raise SystemExit(
             "orlab is not installed. From the repo root:\n"

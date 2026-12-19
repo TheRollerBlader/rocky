@@ -1,6 +1,5 @@
 import base64
-import pytest
-from thrustcurve_api_client import ThrustCurveAPIClient, MotorSummary
+from thrustcurve_api_client import ThrustCurveAPIClient
 
 
 class TestThrustCurveAPIClient:

@@ -7,12 +7,9 @@ Validates ARC competition compliance:
 3. Mass burn-off conservation and propellant exhaustion physics.
 """
 
-import pytest
 import math
 from rk4_physics import (
     parse_eng_content,
-    MotorThrustCurve,
-    ThrustPoint,
     RocketParameters,
     simulate_rocket_flight,
 )

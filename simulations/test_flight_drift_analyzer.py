@@ -4,7 +4,6 @@
 import pytest
 from flight_drift_analyzer import (
     WindShearProfile,
-    LateralDriftSummary,
     compute_lateral_descent_drift,
 )
 

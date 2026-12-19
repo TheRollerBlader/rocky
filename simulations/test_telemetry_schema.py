@@ -1,7 +1,6 @@
 """Tests for Rocky 1 Typed Telemetry Schemas, Range Checks, and Avionics Health."""
 
 import pytest
-import math
 from pydantic import ValidationError
 from telemetry_schema import (
     CalibratedSensorFrame,

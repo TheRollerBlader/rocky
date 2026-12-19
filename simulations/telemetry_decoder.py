@@ -10,7 +10,7 @@ and real-time flight phase state estimation.
 from __future__ import annotations
 from dataclasses import dataclass, asdict
 from enum import Enum
-from typing import List, Optional, Tuple, Dict, Any
+from typing import List, Optional, Dict, Any
 import math
 
 

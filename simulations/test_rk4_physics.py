@@ -1,8 +1,6 @@
 import pytest
 from rk4_physics import (
     parse_eng_content,
-    MotorThrustCurve,
-    ThrustPoint,
     RocketParameters,
     simulate_rocket_flight,
 )

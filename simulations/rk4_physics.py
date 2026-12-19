@@ -5,8 +5,7 @@ Built for the American Rocketry Challenge (ARC) flight envelope verification.
 """
 
 from dataclasses import dataclass
-from typing import List, Tuple, Optional
-import math
+from typing import List
 
 
 @dataclass
@@ -143,7 +142,6 @@ def simulate_rocket_flight(
 
     burn_time = motor.burn_time
     total_prop_mass = motor.propellant_mass_kg
-    total_initial_mass = rocket.dry_mass_kg + motor.total_mass_kg
     motor_casing_mass = motor.total_mass_kg - motor.propellant_mass_kg
 
     def get_mass(curr_t: float) -> float:
