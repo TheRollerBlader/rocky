@@ -1,26 +1,14 @@
-interface TeamMember {
-  name: string;
-  role?: string;
-}
-
-const TEAM: TeamMember[] = [
-  { name: "Krish Bharadiya", role: "Designer" },
-  { name: "Ammar Shaikh" },
-  { name: "Pranav Bhat" },
-  { name: "Abhinav Chintala" },
-  { name: "Arham Ahsan" },
-];
+const TEAM = ["Krish Bharadiya", "Ammar Shaikh", "Pranav Bhat", "Abhinav Chintala", "Arham Ahsan"];
 
 export function Team() {
   return (
-    <section className="panel crew" id="team" aria-labelledby="team-title">
-      <p className="eyebrow">The team</p>
-      <h2 id="team-title">Five people. One rocket.</h2>
-      <ul className="crew-list">
-        {TEAM.map((member) => (
-          <li key={member.name}>
-            <span>{member.name}</span>
-            {member.role && <span className="crew-role">{member.role}</span>}
+    <section className="band" id="team" aria-labelledby="team-title">
+      <h2 id="team-title">Team</h2>
+      <ul className="rows">
+        {TEAM.map((name, i) => (
+          <li key={name}>
+            <b>{name}</b>
+            <span>{i === 0 ? "Founder and designer" : ""}</span>
           </li>
         ))}
       </ul>

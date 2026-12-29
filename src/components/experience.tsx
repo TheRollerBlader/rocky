@@ -1,145 +1,77 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EXPLODE_GROUPS, smoothstep } from "@/lib/rocket";
-import type { CalloutFrame } from "@/components/rocket-scene";
+import { flightTime } from "./scene/timeline";
 
-const LABELS = EXPLODE_GROUPS.filter((group) => group.label);
-
-function chapterOpacity(progress: number, fadeIn: [number, number], fadeOut: [number, number]) {
-  return smoothstep(fadeIn[0], fadeIn[1], progress) * (1 - smoothstep(fadeOut[0], fadeOut[1], progress));
-}
+/** Words on screen for each stretch of scroll: [from, to, heading, line]. */
+const CHAPTERS: [number, number, string, string][] = [
+  [-1, 0.06, "Rocky 1", "Rock Hill Rocketry’s entry for the 2027 American Rocketry Challenge."],
+  [0.075, 0.108, "Components", "Built from scratch: BT-80 payload section over a BT-60 booster."],
+  [0.115, 0.155, "Nose cone", "150 mm tangent ogive."],
+  [0.16, 0.2, "Altimeter", "Jolly Logic AltimeterTwo in a foam puck, with three vent holes."],
+  [0.205, 0.245, "Egg capsule", "Holds two raw eggs in foam."],
+  [0.25, 0.29, "Parachute", "18.5 inch ripstop nylon, eight lines."],
+  [0.295, 0.335, "Fins", "Three 3/16 inch balsa fins. Static stability 2.01 calibers."],
+  [0.34, 0.38, "Motor", "AeroTech F44W-8. 0.82 second burn, 8 second delay."],
+  [0.41, 0.46, "Launch pad", "6 foot launch rod."],
+  [0.465, 0.535, "Boost", "Reaches about 250 feet per second in the first second."],
+  [0.545, 0.615, "Coast", "The motor has burned out."],
+  [0.625, 0.675, "Apogee", "About 800 feet, seven seconds after ignition."],
+  [0.685, 0.745, "Ejection", "The charge separates the rocket and deploys the parachute."],
+  [0.76, 0.9, "Descent", "Simulated with a 10 mph wind."],
+  [0.935, 2, "Landing", "Simulated flight time: 38.96 seconds. The target is 37 to 40."],
+];
 
 export function Experience() {
-  const rootRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const storyRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
-  const veilRef = useRef<HTMLDivElement>(null);
-  const heroRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const explodedRef = useRef<HTMLElement>(null);
-  const calloutRefs = useRef(new Map<string, HTMLDivElement>());
-  const sceneRef = useRef<{ selectPart: (id: string, fromUser?: boolean) => void } | null>(null);
-
+  const hudRef = useRef<HTMLDListElement>(null);
+  const [chapter, setChapter] = useState(0);
   const [ready, setReady] = useState(false);
-  const [activePartId, setActivePartId] = useState<string>("nose");
-
-  const activeGroup = EXPLODE_GROUPS.find((g) => g.id === activePartId) || EXPLODE_GROUPS[0];
-
-  const handleSelectPart = (partId: string) => {
-    setActivePartId(partId);
-    sceneRef.current?.selectPart(partId, true);
-  };
 
   useEffect(() => {
     let cancelled = false;
     let dispose = () => {};
-
-    const paintCallouts = (frames: CalloutFrame[]) => {
-      for (const frame of frames) {
-        const node = calloutRefs.current.get(frame.id);
-        if (!node) continue;
-        node.style.transform = `translate3d(${frame.x}px, ${frame.y}px, 0)`;
-        node.style.opacity = frame.opacity.toFixed(3);
-        node.dataset.side = frame.side;
-      }
-    };
-
-    const paintChapters = (progress: number) => {
-      const heroOpacity = 1 - smoothstep(0.08, 0.18, progress);
-      const explodedOpacity = chapterOpacity(progress, [0.18, 0.28], [0.9, 0.98]);
-
-      if (heroRef.current) {
-        heroRef.current.style.opacity = String(heroOpacity);
-        heroRef.current.style.pointerEvents = heroOpacity > 0.1 ? "auto" : "none";
-      }
-      if (titleRef.current) titleRef.current.style.opacity = String(heroOpacity);
-
-      if (explodedRef.current) {
-        explodedRef.current.style.opacity = String(explodedOpacity);
-        explodedRef.current.style.pointerEvents = explodedOpacity > 0.1 ? "auto" : "none";
-      }
-
-      if (veilRef.current) veilRef.current.style.opacity = "0";
-      if (canvasRef.current) {
-        canvasRef.current.style.opacity = "1";
-        canvasRef.current.style.pointerEvents = progress > 0.92 ? "none" : "auto";
-      }
-    };
-
     (async () => {
-      const [{ RocketScene }, gsapModule, scrollModule] = await Promise.all([
-        import("@/components/rocket-scene"),
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      if (cancelled || !canvasRef.current || !storyRef.current) return;
+      const { LaunchScene, sample } = await import("./scene/launch-scene");
+      if (cancelled || !canvasRef.current) return;
+      const scene = new LaunchScene(canvasRef.current, () => setReady(true));
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let p = -1;
+      let frame = 0;
+      const resize = () => scene.resize();
+      resize();
+      window.addEventListener("resize", resize);
 
-      const gsap = gsapModule.default;
-      const { ScrollTrigger } = scrollModule;
-      gsap.registerPlugin(ScrollTrigger);
+      const loop = (now: number) => {
+        frame = requestAnimationFrame(loop);
+        const node = sectionRef.current;
+        if (!node) return;
+        const rect = node.getBoundingClientRect();
+        if (rect.bottom < 0) return; // scrolled past the story
+        const target = Math.min(1, Math.max(0, -rect.top / (rect.height - window.innerHeight)));
+        p = p < 0 || still || Math.abs(target - p) > 0.2 ? target : p + (target - p) * 0.12;
+        scene.render(p, still ? 0 : now);
 
-      const scene = new RocketScene(canvasRef.current, {
-        onReady: () => {
-          if (!cancelled) setReady(true);
-        },
-        onCallouts: paintCallouts,
-        onActivePartChange: (partId) => {
-          if (!cancelled) setActivePartId(partId);
-        },
-      });
-
-      scene.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      scene.start();
-      sceneRef.current = scene;
-
-      const context = gsap.context(() => {
-        ScrollTrigger.create({
-          trigger: storyRef.current,
-          start: "top top",
-          end: "bottom bottom",
-          onUpdate: (self) => {
-            scene.progress = self.progress;
-            paintChapters(self.progress);
-          },
-        });
-
-        ScrollTrigger.create({
-          start: 0,
-          end: "max",
-          onUpdate: (self) => {
-            if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`;
-          },
-        });
-      });
-
-      const onResize = () => {
-        scene.resize();
-        ScrollTrigger.refresh();
+        setChapter(CHAPTERS.findIndex(([from, to]) => p >= from && p < to));
+        const hud = hudRef.current;
+        if (hud) {
+          const t = flightTime(p);
+          const [, alt, speed] = sample(t);
+          hud.style.opacity = p > 0.462 ? "1" : "0";
+          const values = hud.querySelectorAll("dd");
+          values[0].textContent = `${t.toFixed(1)} s`;
+          values[1].textContent = `${Math.round(alt)} ft`;
+          values[2].textContent = `${Math.round(t >= 38.9 ? 0 : speed)} ft/s`;
+        }
       };
-      const markPastStory = () => {
-        const stats = document.getElementById("stats");
-        const covered = stats ? stats.getBoundingClientRect().top < 72 : false;
-        document.documentElement.classList.toggle("past-story", covered);
-      };
-      window.addEventListener("resize", onResize);
-      window.addEventListener("scroll", markPastStory, { passive: true });
-      paintChapters(0);
-      markPastStory();
-
+      frame = requestAnimationFrame(loop);
       dispose = () => {
-        sceneRef.current = null;
-        window.removeEventListener("resize", onResize);
-        window.removeEventListener("scroll", markPastStory);
-        document.documentElement.classList.remove("past-story");
-        context.revert();
+        cancelAnimationFrame(frame);
+        window.removeEventListener("resize", resize);
         scene.dispose();
       };
-
-      if (cancelled) dispose();
     })();
-
     return () => {
       cancelled = true;
       dispose();
@@ -147,122 +79,22 @@ export function Experience() {
   }, []);
 
   return (
-    <div ref={rootRef} className="stage">
-      <div ref={barRef} className="progress" />
-
-      {/* 3D WebGL Canvas */}
-      <canvas
-        ref={canvasRef}
-        className={ready ? "canvas is-ready" : "canvas"}
-        aria-hidden="true"
-      />
-
-      <div ref={veilRef} className="veil" />
-      <h1 ref={titleRef} className="hero-title">
-        Rocky 1
-      </h1>
-      <div ref={storyRef} className="story" id="rocket" />
-
-      {/* Hero Overlay (Clean Apple-style Space Minimalism) */}
-      <section ref={heroRef} className="hero-apple" aria-label="Rocky 1 Introduction">
-        <div className="hero-apple-inner">
-          <p className="hero-badge">Rock Hill High School · American Rocketry Challenge</p>
-          <p className="hero-subtitle">
-            A competition rocket engineered from scratch for two eggs and an 800-foot flight window.
-          </p>
-
-          <div className="hero-cta-group">
-            <a href="#exploded" className="hero-btn-primary">
-              Explore Architecture ↓
-            </a>
-            <a href="#support" className="hero-btn-secondary">
-              Support Mission →
-            </a>
-          </div>
-        </div>
-
-      </section>
-
-      {/* Exploded View Interactive Chapter */}
-      <section
-        ref={explodedRef}
-        id="exploded"
-        className="exploded-chapter"
-        style={{ opacity: 0, pointerEvents: "none" }}
-        aria-label="Rocky 1 Exploded Architecture"
-      >
-        <div className="exploded-header">
-          <p className="eyebrow">
-            {String(EXPLODE_GROUPS.findIndex((group) => group.id === activePartId) + 1).padStart(2, "0")} /{" "}
-            {String(EXPLODE_GROUPS.length).padStart(2, "0")}
-          </p>
-          <h2 className="exploded-title">{activeGroup.label}</h2>
-          <p className="exploded-lead">Scroll to tour the assembly or click any subsystem below to inspect.</p>
-
-          {/* Interactive Subsystem Pill Selector */}
-          <div className="part-selector" role="tablist" aria-label="Rocket Subsystems">
-            {EXPLODE_GROUPS.map((group) => (
-              <button
-                key={group.id}
-                type="button"
-                role="tab"
-                aria-selected={group.id === activePartId}
-                className={`part-pill ${group.id === activePartId ? "is-active" : ""}`}
-                onClick={() => handleSelectPart(group.id)}
-              >
-                {group.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Active Technical Spec Card */}
-        {activeGroup && (
-          <aside className="part-card" aria-live="polite">
-            <div className="part-card-header">
-              <span className="part-category">{activeGroup.category}</span>
-              <span className="part-status">
-                <span className="part-status-dot" /> Subsystem {String(EXPLODE_GROUPS.findIndex((g) => g.id === activePartId) + 1).padStart(2, "0")} / {EXPLODE_GROUPS.length}
-              </span>
-            </div>
-            <h3 className="part-name">{activeGroup.label}</h3>
-            <p className="part-detail-muted">{activeGroup.detail}</p>
-            <p className="part-description">{activeGroup.description}</p>
-
-            <div className="part-specs-grid">
-              {activeGroup.specs.map((spec) => (
-                <div key={spec.label} className="part-spec-item">
-                  <span className="part-spec-label">{spec.label}</span>
-                  <span className="part-spec-value">{spec.value}</span>
-                </div>
-              ))}
-            </div>
-          </aside>
-        )}
-      </section>
-
-      {/* 3D Callouts */}
-      <div className="callouts" aria-hidden="true">
-        {LABELS.map((group) => (
-          <div
-            key={group.id}
-            className="callout-anchor"
-            data-side={group.side}
-            ref={(node) => {
-              if (node) calloutRefs.current.set(group.id, node);
-              else calloutRefs.current.delete(group.id);
-            }}
-          >
-            <div className={`callout ${group.id === activePartId ? "callout-highlight" : ""}`}>
-              <i className="rule" />
-              <p>
-                <b>{group.label}</b>
-                <span>{group.detail}</span>
-              </p>
-            </div>
+    <section ref={sectionRef} className="story" id="story" aria-label="Rocky, from the launch pad to touchdown">
+      <div className="stage">
+        <canvas ref={canvasRef} className={ready ? "ready" : ""} aria-hidden="true" />
+        {!ready && <p className="loading">Loading…</p>}
+        {CHAPTERS.map(([from, , title, line], i) => (
+          <div key={title} className={`chapter ${i === chapter ? "on" : ""} ${from < 0 ? "hero" : ""}`}>
+            {from < 0 ? <h1>{title}</h1> : <h2>{title}</h2>}
+            <p>{line}</p>
           </div>
         ))}
+        <dl ref={hudRef} className="hud" aria-label="Simulated flight readout">
+          <div><dt>Time</dt><dd>0.0 s</dd></div>
+          <div><dt>Altitude</dt><dd>0 ft</dd></div>
+          <div><dt>Speed</dt><dd>0 ft/s</dd></div>
+        </dl>
       </div>
-    </div>
+    </section>
   );
 }

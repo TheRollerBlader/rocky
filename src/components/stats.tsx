@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { DualDeploymentVisualizer } from "./DualDeploymentVisualizer";
-import { ThrustCurveVisualizer } from "./ThrustCurveVisualizer";
-import { TrajectoryReplayVisualizer } from "./TrajectoryReplayVisualizer";
+
+import runs from "@/lib/flight-data.json";
 
 const WINDS = [0, 5, 10, 15, 20];
 
 const TEMPS = [
-  { id: "40", label: "40 °F", color: "rgba(186, 214, 236, 0.72)" },
-  { id: "50", label: "50 °F", color: "rgba(126, 186, 224, 0.85)" },
-  { id: "60", label: "60 °F", color: "#4aa6f0", emphasis: true },
-  { id: "70", label: "70 °F", color: "#0083E0" },
-  { id: "80", label: "80 °F", color: "rgba(92, 124, 214, 0.9)" },
-  { id: "90", label: "90 °F", color: "rgba(176, 184, 198, 0.7)" },
+  { id: "40", label: "40 °F", color: "#5b6b85" },
+  { id: "50", label: "50 °F", color: "#7389ad" },
+  { id: "60", label: "60 °F", color: "#ffb02e", emphasis: true },
+  { id: "70", label: "70 °F", color: "#8fa9d6" },
+  { id: "80", label: "80 °F", color: "#aabfe6" },
+  { id: "90", label: "90 °F", color: "#d3ddf2" },
 ] as const;
 
 const BALLAST: Record<string, number[]> = {
@@ -44,7 +43,7 @@ const RAIL: Record<string, number[]> = {
 };
 
 const STABILITY = [2.06, 1.65, 1.37, 1.17, 1.04];
-const DRIFT = [9, 153, 295, 463, 650];
+const DRIFT = runs.map((run) => run.points[run.points.length - 1][3]);
 
 type Series = {
   id: string;
@@ -138,8 +137,8 @@ function Chart({
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title}>
         <defs>
           <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0083E0" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#0083E0" stopOpacity="0" />
+            <stop offset="0%" stopColor="#ffb02e" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#ffb02e" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -274,18 +273,17 @@ export function Stats() {
   }, []);
 
   return (
-    <section className="panel numbers" id="stats" ref={rootRef} aria-labelledby="stats-title">
-      <p className="eyebrow">OpenRocket · 18.5 in chute · six-foot rod</p>
-      <h2 id="stats-title">800 feet, in any wind.</h2>
-      <p className="numbers-lead">
-        Six temperatures, one wind axis. The bright line is a 60 °F launch day.
+    <section className="band numbers" id="stats" ref={rootRef} aria-labelledby="stats-title">
+      <h2 id="stats-title">Simulation results</h2>
+      <p className="lead">
+        OpenRocket results across six temperatures and five winds. The amber line is 60 °F.
       </p>
 
       <div className="plot-grid">
         <Chart
           wide
-          title="Ballast card"
-          caption="Grams of clay. Warmer air wants more. Wind wants less."
+          title="Ballast"
+          caption="Grams of clay needed, by temperature and wind."
           series={tempSeries(BALLAST)}
           min={36}
           max={80}
@@ -295,7 +293,7 @@ export function Stats() {
         <Chart
           wide
           title="Flight time"
-          caption="Seconds. Every scored day has to stay inside 37 to 40."
+          caption="Seconds. The target is 37 to 40."
           series={tempSeries(TIME)}
           min={37}
           max={40.6}
@@ -305,8 +303,8 @@ export function Stats() {
           bandLabel="37–40 s"
         />
         <Chart
-          title="Rail exit"
-          caption="Feet per second. The ribbon is 40 °F through 90 °F."
+          title="Rail exit speed"
+          caption="Feet per second, 40 °F to 90 °F."
           series={tempSeries(RAIL)}
           min={64}
           max={74}
@@ -315,13 +313,13 @@ export function Stats() {
           labelPoints={false}
         />
         <Chart
-          title="Off the rail, 60 °F"
-          caption="Stability in calibers falls as the wind tilts the airflow."
+          title="Stability at rail exit"
+          caption="Calibers at 60 °F."
           series={[
             {
               id: "stab",
               label: "Rail-exit stability",
-              color: "#4aa6f0",
+              color: "#ffb02e",
               values: STABILITY,
               emphasis: true,
             },
@@ -335,12 +333,12 @@ export function Stats() {
         <Chart
           wide
           title="Drift"
-          caption="Feet downrange at 60 °F, from calm air out to a 20 mph limit."
+          caption="Feet from the pad at 60 °F."
           series={[
             {
               id: "drift",
               label: "Mean drift",
-              color: "#0083E0",
+              color: "#ffb02e",
               values: DRIFT,
               emphasis: true,
             },
@@ -350,9 +348,6 @@ export function Stats() {
           ticks={[0, 150, 300, 450, 600]}
           format={(value) => String(Math.round(value))}
         />
-        <ThrustCurveVisualizer className="plot-wide" />
-        <DualDeploymentVisualizer className="plot-wide" />
-        <TrajectoryReplayVisualizer className="plot-wide" />
       </div>
     </section>
   );
